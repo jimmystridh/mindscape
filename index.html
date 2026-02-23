@@ -625,7 +625,7 @@
 
 <div class="level-indicator" id="levelIndicator"></div>
 
-<div class="hint" id="hint">Drag to orbit · Scroll to zoom</div>
+<div class="hint" id="hint">Click the + to add · Gear to edit</div>
 
 <div class="edit-panel" id="editPanel">
   <h3>Edit Thought</h3>
@@ -683,12 +683,12 @@ const COLORS = [
 ];
 
 let thoughts = [
-  { id: 1, title: 'Swetugg Talk', desc: 'Prepare conference presentation on AI-accelerated development and vibe coding', level: 9, color: '#e8c4ff', image: null },
-  { id: 2, title: 'Legacy Migration', desc: 'C++ desktop → cloud SaaS platform. Major milestone coming up.', level: 8, color: '#7dd3fc', image: null },
-  { id: 3, title: 'AI Competency Framework', desc: 'Develop guidelines and training materials for Visma developers', level: 7, color: '#86efac', image: null },
-  { id: 4, title: 'Family Dinner Plans', desc: 'Weekend dinner party – need to plan menu and shopping list', level: 5, color: '#fcd34d', image: null },
-  { id: 5, title: 'Preschool Board', desc: 'Lindormens förskola board meeting prep and responsibilities', level: 4, color: '#f9a8d4', image: null },
-  { id: 6, title: 'MCP Evaluation', desc: 'Testing and evaluating MCP servers for tooling integration', level: 6, color: '#c4b5fd', image: null },
+  { id: 1, title: 'Build a Lightsaber', desc: 'Kyber crystal sourcing is the hard part. Check Ilum or eBay.', level: 9, color: '#e8c4ff', image: null },
+  { id: 2, title: 'Teach the Cat Piano', desc: 'Mr. Whiskers showed interest. Start with chopsticks.', level: 7, color: '#7dd3fc', image: null },
+  { id: 3, title: 'Rewatch The Wire', desc: 'All five seasons. Again. Omar is waiting.', level: 6, color: '#86efac', image: null },
+  { id: 4, title: 'Sourdough Starter', desc: 'Day 47. It has a name now. It demands feeding at 3am.', level: 8, color: '#fcd34d', image: null },
+  { id: 5, title: 'Beat Elden Ring', desc: 'Malenia has defeated me 83 times. 84th time is the charm.', level: 5, color: '#f9a8d4', image: null },
+  { id: 6, title: 'Moon Colony App', desc: 'Elon changed his mind again. Need to finish the landing page.', level: 4, color: '#c4b5fd', image: null },
 ];
 
 let nextId = 7;
@@ -1048,7 +1048,7 @@ editToggle.onclick = () => {
   editToggle.classList.toggle('active', editMode);
   editToggle.textContent = editMode ? 'Edit mode (on)' : 'Edit mode';
   document.body.classList.toggle('edit-mode', editMode);
-  hint.textContent = editMode ? 'Click any thought to edit it' : 'Drag to orbit · Scroll to zoom';
+  hint.textContent = editMode ? 'Click any thought to edit it' : 'Click the + to add · Gear to edit';
   if (!editMode) {
     editPanel.classList.remove('open');
     selectedId = null;
