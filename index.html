@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mindscape — What's On My Mind</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0f;
+    --card-bg: rgba(255,255,255,0.04);
+    --card-border: rgba(255,255,255,0.08);
+    --accent: #e8c4ff;
+    --accent2: #7dd3fc;
+    --text: #e8e4ef;
+    --text-dim: rgba(255,255,255,0.4);
+    --panel-bg: rgba(12,12,20,0.92);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    cursor: default;
+    user-select: none;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+  }
+
+  /* Header */
+  .header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 24px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .header > * { pointer-events: auto; }
+
+  .logo {
+    font-family: 'Instrument Serif', serif;
+    font-size: 14px;
+    letter-spacing: -0.3px;
+    color: var(--text);
+    opacity: 0.35;
+  }
+
+  .logo span {
+    color: var(--accent);
+    opacity: 0.6;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .btn {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    letter-spacing: 0.3px;
+  }
+
+  .btn:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.2);
+  }
+
+  .btn.active {
+    background: rgba(232,196,255,0.12);
+    border-color: rgba(232,196,255,0.3);
+    color: var(--accent);
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+    position: relative;
+  }
+
+  .icon-btn:hover {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.2);
+  }
+
+  .icon-btn svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.3s ease;
+  }
+
+  .add-icon-btn {
+    background: rgba(232,196,255,0.1);
+    border-color: rgba(232,196,255,0.25);
+    color: var(--accent);
+  }
+
+  .add-icon-btn:hover {
+    background: rgba(232,196,255,0.2);
+  }
+
+  .cog-wrapper {
+    position: relative;
+  }
+
+  .cog-wrapper.open .cog-icon svg {
+    transform: rotate(90deg);
+  }
+
+  .cog-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--panel-bg);
+    backdrop-filter: blur(40px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 6px;
+    min-width: 150px;
+    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
+    pointer-events: none;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .cog-wrapper.open .cog-menu {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .cog-menu-item {
+    display: block;
+    width: 100%;
+    padding: 8px 14px;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+
+  .cog-menu-item:hover {
+    background: rgba(255,255,255,0.08);
+  }
+
+  .cog-menu-item.active {
+    color: var(--accent);
+  }
+
+  .attribution {
+    position: fixed;
+    bottom: 12px;
+    right: 16px;
+    z-index: 50;
+    font-size: 10px;
+    color: var(--text-dim);
+    opacity: 0.35;
+    transition: opacity 0.3s;
+  }
+
+  .attribution:hover { opacity: 0.7; }
+
+  .attribution a {
+    color: var(--text-dim);
+    text-decoration: none;
+  }
+
+  .attribution a:hover {
+    color: var(--accent);
+  }
+
+  /* Level indicator */
+  .level-indicator {
+    position: fixed;
+    right: 28px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.4;
+    transition: opacity 0.3s;
+  }
+
+  .level-indicator:hover { opacity: 0.7; }
+
+  .level-tick {
+    width: 24px;
+    height: 2px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 1px;
+    position: relative;
+  }
+
+  .level-tick::after {
+    content: attr(data-label);
+    position: absolute;
+    right: 32px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 10px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    font-weight: 400;
+  }
+
+  /* Edit panel */
+  .edit-panel {
+    position: fixed;
+    right: -420px;
+    top: 80px;
+    bottom: 20px;
+    width: 380px;
+    z-index: 200;
+    background: var(--panel-bg);
+    backdrop-filter: blur(40px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 28px;
+    transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .edit-panel.open { right: 20px; }
+
+  .edit-panel h3 {
+    font-family: 'Instrument Serif', serif;
+    font-size: 22px;
+    font-weight: 400;
+    margin-bottom: 4px;
+    color: var(--accent);
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field-group label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-dim);
+  }
+
+  .field-group input,
+  .field-group textarea {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+  }
+
+  .field-group input:focus,
+  .field-group textarea:focus {
+    border-color: rgba(232,196,255,0.4);
+  }
+
+  .field-group textarea {
+    min-height: 80px;
+  }
+
+  /* Level slider */
+  .level-slider-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .level-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .level-slider-row input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  .level-slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(232,196,255,0.4);
+  }
+
+  .level-value {
+    font-size: 24px;
+    font-family: 'Instrument Serif', serif;
+    color: var(--accent);
+    min-width: 32px;
+    text-align: right;
+  }
+
+  .level-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+
+  /* Image upload */
+  .image-upload {
+    width: 100%;
+    aspect-ratio: 16/9;
+    border: 2px dashed rgba(255,255,255,0.1);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    overflow: hidden;
+    position: relative;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .image-upload:hover {
+    border-color: rgba(232,196,255,0.3);
+    background: rgba(232,196,255,0.04);
+  }
+
+  .image-upload img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .image-upload .placeholder {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .image-upload .remove-img {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    background: rgba(0,0,0,0.7);
+    border: none;
+    color: white;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .panel-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .panel-actions .btn { flex: 1; text-align: center; }
+
+  .btn.danger {
+    background: rgba(255,80,80,0.1);
+    border-color: rgba(255,80,80,0.25);
+    color: #ff8080;
+  }
+
+  .btn.danger:hover {
+    background: rgba(255,80,80,0.2);
+  }
+
+  .btn.save {
+    background: rgba(232,196,255,0.15);
+    border-color: rgba(232,196,255,0.35);
+    color: var(--accent);
+  }
+
+  /* Color picker */
+  .color-options {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .color-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .color-swatch:hover, .color-swatch.active {
+    border-color: white;
+    transform: scale(1.15);
+  }
+
+  /* Edit mode cursor */
+  body.edit-mode { cursor: crosshair; }
+  body.edit-mode #canvas-container { cursor: crosshair; }
+
+  /* Hint text */
+  .hint {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    color: var(--text-dim);
+    z-index: 50;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+
+  /* Overlay for cards */
+  #card-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .floating-card {
+    position: absolute;
+    pointer-events: auto;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 16px;
+    min-width: 160px;
+    max-width: 240px;
+    cursor: grab;
+    transition: box-shadow 0.3s, border-color 0.3s;
+    transform: translate(-50%, -50%);
+  }
+
+  body.edit-mode .floating-card {
+    cursor: pointer;
+    padding: 20px;
+  }
+
+  .floating-card:hover {
+    border-color: rgba(255,255,255,0.15);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+
+  .floating-card.selected {
+    border-color: rgba(232,196,255,0.4);
+    box-shadow: 0 0 24px rgba(232,196,255,0.1);
+  }
+
+  .floating-card .card-color-bar {
+    width: 100%;
+    height: 3px;
+    border-radius: 2px;
+    margin-bottom: 10px;
+    opacity: 0.7;
+  }
+
+  .floating-card .card-image {
+    width: 100%;
+    aspect-ratio: 16/10;
+    object-fit: cover;
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+
+  .floating-card .card-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 17px;
+    line-height: 1.25;
+    margin-bottom: 4px;
+  }
+
+  .floating-card .card-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .floating-card .card-level-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(232,196,255,0.2);
+    border: 1px solid rgba(232,196,255,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  /* Scrollbar */
+  .edit-panel::-webkit-scrollbar { width: 4px; }
+  .edit-panel::-webkit-scrollbar-track { background: transparent; }
+  .edit-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+  /* Ambient glow */
+  .ambient-glow {
+    position: fixed;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.07;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .glow-1 {
+    top: -200px;
+    left: -100px;
+    background: #a855f7;
+  }
+
+  .glow-2 {
+    bottom: -200px;
+    right: -100px;
+    background: #38bdf8;
+  }
+
+  #file-input { display: none; }
+</style>
+</head>
+<body>
+<div id="canvas-container"></div>
+<div class="ambient-glow glow-1"></div>
+<div class="ambient-glow glow-2"></div>
+
+<div id="card-overlay"></div>
+
+<div class="header">
+  <div class="logo">mindscape</div>
+  <div class="controls">
+    <button class="icon-btn add-icon-btn" id="addBtn" title="Add thought">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <div class="cog-wrapper" id="cogWrapper">
+      <button class="icon-btn cog-icon" id="cogBtn" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <div class="cog-menu">
+        <button class="cog-menu-item" id="editToggle">Edit mode</button>
+        <button class="cog-menu-item" id="exportBtn">Export JSON</button>
+        <button class="cog-menu-item" id="importBtn">Import JSON</button>
+      </div>
+    </div>
+    <input type="file" id="import-file-input" accept=".json" style="display:none" />
+  </div>
+</div>
+
+<div class="attribution">by <a href="https://github.com/jimmystridh" target="_blank" rel="noopener">jimmystridh</a></div>
+
+<div class="level-indicator" id="levelIndicator"></div>
+
+<div class="hint" id="hint">Drag to orbit · Scroll to zoom</div>
+
+<div class="edit-panel" id="editPanel">
+  <h3>Edit Thought</h3>
+
+  <div class="field-group">
+    <label>Title</label>
+    <input type="text" id="editTitle" placeholder="What's on your mind?" />
+  </div>
+
+  <div class="field-group">
+    <label>Description</label>
+    <textarea id="editDesc" placeholder="Add some detail..."></textarea>
+  </div>
+
+  <div class="field-group">
+    <label>Level (priority / mental weight)</label>
+    <div class="level-slider-container">
+      <div class="level-slider-row">
+        <input type="range" id="editLevel" min="1" max="10" value="5" step="1" />
+        <span class="level-value" id="levelDisplay">5</span>
+      </div>
+      <div class="level-labels">
+        <span>Background hum</span>
+        <span>Top of mind</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <label>Color</label>
+    <div class="color-options" id="colorOptions"></div>
+  </div>
+
+  <div class="field-group">
+    <label>Image (optional)</label>
+    <div class="image-upload" id="imageUpload">
+      <span class="placeholder">Click to upload<br>or drop an image</span>
+    </div>
+    <input type="file" id="file-input" accept="image/*" />
+  </div>
+
+  <div class="panel-actions">
+    <button class="btn danger" id="deleteBtn">Delete</button>
+    <button class="btn" id="cancelBtn">Cancel</button>
+    <button class="btn save" id="saveBtn">Save</button>
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+const COLORS = [
+  '#e8c4ff', '#7dd3fc', '#fca5a5', '#fcd34d',
+  '#86efac', '#f9a8d4', '#c4b5fd', '#67e8f9',
+  '#fdba74', '#a5b4fc'
+];
+
+let thoughts = [
+  { id: 1, title: 'Swetugg Talk', desc: 'Prepare conference presentation on AI-accelerated development and vibe coding', level: 9, color: '#e8c4ff', image: null },
+  { id: 2, title: 'Legacy Migration', desc: 'C++ desktop → cloud SaaS platform. Major milestone coming up.', level: 8, color: '#7dd3fc', image: null },
+  { id: 3, title: 'AI Competency Framework', desc: 'Develop guidelines and training materials for Visma developers', level: 7, color: '#86efac', image: null },
+  { id: 4, title: 'Family Dinner Plans', desc: 'Weekend dinner party – need to plan menu and shopping list', level: 5, color: '#fcd34d', image: null },
+  { id: 5, title: 'Preschool Board', desc: 'Lindormens förskola board meeting prep and responsibilities', level: 4, color: '#f9a8d4', image: null },
+  { id: 6, title: 'MCP Evaluation', desc: 'Testing and evaluating MCP servers for tooling integration', level: 6, color: '#c4b5fd', image: null },
+];
+
+let nextId = 7;
+let editMode = false;
+let selectedId = null;
+let cardPositions = {};
+let velocities = {};
+let targetPositions = {};
+
+// ─── Three.js Background ─────────────────────────────────
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.set(0, 0, 5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+container.appendChild(renderer.domElement);
+
+// Particle field
+const particleCount = 800;
+const particleGeom = new THREE.BufferGeometry();
+const positions = new Float32Array(particleCount * 3);
+const sizes = new Float32Array(particleCount);
+
+for (let i = 0; i < particleCount; i++) {
+  positions[i * 3] = (Math.random() - 0.5) * 20;
+  positions[i * 3 + 1] = (Math.random() - 0.5) * 20;
+  positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
+  sizes[i] = Math.random() * 2 + 0.5;
+}
+
+particleGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+particleGeom.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+const particleMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: {
+    uTime: { value: 0 },
+    uColor1: { value: new THREE.Color('#a855f7') },
+    uColor2: { value: new THREE.Color('#38bdf8') },
+  },
+  vertexShader: `
+    attribute float size;
+    uniform float uTime;
+    varying float vAlpha;
+    varying vec3 vPos;
+    void main() {
+      vPos = position;
+      vec3 p = position;
+      p.y += sin(uTime * 0.15 + position.x * 0.5) * 0.3;
+      p.x += cos(uTime * 0.1 + position.z * 0.3) * 0.2;
+      vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = size * (200.0 / -mvPos.z);
+      gl_Position = projectionMatrix * mvPos;
+      vAlpha = size / 2.5;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor1;
+    uniform vec3 uColor2;
+    varying float vAlpha;
+    varying vec3 vPos;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      if (d > 0.5) discard;
+      float alpha = smoothstep(0.5, 0.0, d) * vAlpha * 0.15;
+      float mix1 = (vPos.y + 10.0) / 20.0;
+      vec3 color = mix(uColor2, uColor1, mix1);
+      gl_FragColor = vec4(color, alpha);
+    }
+  `
+});
+
+const particles = new THREE.Points(particleGeom, particleMat);
+scene.add(particles);
+
+// ─── Position calculation ─────────────────────────────────
+function levelToY(level) {
+  const vh = window.innerHeight;
+  // Level 1 = bottom (85%), level 10 = top (12%)
+  const topPct = 0.12;
+  const bottomPct = 0.85;
+  const pct = bottomPct - (level - 1) / 9 * (bottomPct - topPct);
+  return pct * vh;
+}
+
+function initPositions() {
+  const vw = window.innerWidth;
+  thoughts.forEach(t => {
+    if (!cardPositions[t.id]) {
+      const y = levelToY(t.level);
+      const x = 100 + Math.random() * (vw - 300);
+      cardPositions[t.id] = { x, y };
+      velocities[t.id] = { x: 0, y: 0 };
+      targetPositions[t.id] = { x, y };
+    }
+  });
+}
+
+// ─── Physics: repulsion + level gravity ───────────────────
+function updatePhysics() {
+  const repulsionRadius = 260;
+  const repulsionStrength = 1.2;
+  const levelGravity = 0.04;
+  const damping = 0.88;
+  const vw = window.innerWidth;
+  const margin = 130;
+
+  thoughts.forEach(t => {
+    if (!cardPositions[t.id]) return;
+    const pos = cardPositions[t.id];
+    const vel = velocities[t.id];
+    const targetY = levelToY(t.level);
+
+    // Gravity toward target Y
+    vel.y += (targetY - pos.y) * levelGravity;
+
+    // Gentle float
+    const time = performance.now() * 0.001;
+    vel.y += Math.sin(time * 0.5 + t.id * 1.7) * 0.08;
+    vel.x += Math.cos(time * 0.3 + t.id * 2.3) * 0.05;
+
+    // Repulsion from other cards
+    thoughts.forEach(other => {
+      if (other.id === t.id || !cardPositions[other.id]) return;
+      const oPos = cardPositions[other.id];
+      const dx = pos.x - oPos.x;
+      const dy = pos.y - oPos.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < repulsionRadius && dist > 0) {
+        const force = repulsionStrength * (1 - dist / repulsionRadius);
+        vel.x += (dx / dist) * force;
+        vel.y += (dy / dist) * force * 0.4; // less vertical push
+      }
+    });
+
+    // Wall boundaries
+    if (pos.x < margin) vel.x += (margin - pos.x) * 0.05;
+    if (pos.x > vw - margin - 60) vel.x += (vw - margin - 60 - pos.x) * 0.05;
+    if (pos.y < 80) vel.y += (80 - pos.y) * 0.05;
+    if (pos.y > window.innerHeight - 60) vel.y += (window.innerHeight - 60 - pos.y) * 0.05;
+
+    // Damping
+    vel.x *= damping;
+    vel.y *= damping;
+
+    // Integrate
+    pos.x += vel.x;
+    pos.y += vel.y;
+  });
+}
+
+// ─── Render cards as HTML overlays ────────────────────────
+const overlay = document.getElementById('card-overlay');
+
+let cardContentHash = {};
+
+function getCardHtml(t) {
+  let html = `<div class="card-level-badge">${t.level}</div>`;
+  html += `<div class="card-color-bar" style="background:${t.color}"></div>`;
+  if (t.image) {
+    html += `<img class="card-image" src="${t.image}" />`;
+  }
+  html += `<div class="card-title">${escapeHtml(t.title)}</div>`;
+  if (t.desc) {
+    html += `<div class="card-desc">${escapeHtml(t.desc)}</div>`;
+  }
+  return html;
+}
+
+function renderCards() {
+  const existing = overlay.querySelectorAll('.floating-card');
+  const thoughtIds = new Set(thoughts.map(t => t.id));
+
+  existing.forEach(el => {
+    if (!thoughtIds.has(parseInt(el.dataset.id))) {
+      delete cardContentHash[el.dataset.id];
+      el.remove();
+    }
+  });
+
+  thoughts.forEach(t => {
+    let card = overlay.querySelector(`.floating-card[data-id="${t.id}"]`);
+    if (!card) {
+      card = document.createElement('div');
+      card.className = 'floating-card';
+      card.dataset.id = t.id;
+      card.addEventListener('click', (e) => {
+        if (editMode) {
+          e.stopPropagation();
+          selectThought(t.id);
+        }
+      });
+      overlay.appendChild(card);
+    }
+
+    const pos = cardPositions[t.id];
+    if (!pos) return;
+
+    card.style.left = pos.x + 'px';
+    card.style.top = pos.y + 'px';
+
+    const isSelected = selectedId === t.id;
+    card.classList.toggle('selected', isSelected);
+
+    const html = getCardHtml(t);
+    const hash = `${t.title}|${t.desc}|${t.level}|${t.color}|${t.image}|${isSelected}`;
+    if (cardContentHash[t.id] !== hash) {
+      card.innerHTML = html;
+      cardContentHash[t.id] = hash;
+    }
+  });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ─── Edit Panel ──────────────────────────────────────────
+const editPanel = document.getElementById('editPanel');
+const editTitle = document.getElementById('editTitle');
+const editDesc = document.getElementById('editDesc');
+const editLevel = document.getElementById('editLevel');
+const levelDisplay = document.getElementById('levelDisplay');
+const colorOptions = document.getElementById('colorOptions');
+const imageUpload = document.getElementById('imageUpload');
+const fileInput = document.getElementById('file-input');
+
+// Populate color swatches
+COLORS.forEach(c => {
+  const swatch = document.createElement('div');
+  swatch.className = 'color-swatch';
+  swatch.style.background = c;
+  swatch.dataset.color = c;
+  swatch.onclick = () => {
+    colorOptions.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+    swatch.classList.add('active');
+  };
+  colorOptions.appendChild(swatch);
+});
+
+editLevel.oninput = () => {
+  levelDisplay.textContent = editLevel.value;
+};
+
+imageUpload.onclick = () => fileInput.click();
+
+fileInput.onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    imageUpload.innerHTML = `
+      <img src="${ev.target.result}" />
+      <button class="remove-img" onclick="event.stopPropagation(); removeImage()">×</button>
+    `;
+    imageUpload.dataset.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+function removeImage() {
+  imageUpload.innerHTML = `<span class="placeholder">Click to upload<br>or drop an image</span>`;
+  imageUpload.dataset.src = '';
+  fileInput.value = '';
+}
+
+function selectThought(id) {
+  selectedId = id;
+  const t = thoughts.find(t => t.id === id);
+  if (!t) return;
+
+  editTitle.value = t.title;
+  editDesc.value = t.desc || '';
+  editLevel.value = t.level;
+  levelDisplay.textContent = t.level;
+
+  // Set color
+  colorOptions.querySelectorAll('.color-swatch').forEach(s => {
+    s.classList.toggle('active', s.dataset.color === t.color);
+  });
+
+  // Set image
+  if (t.image) {
+    imageUpload.innerHTML = `
+      <img src="${t.image}" />
+      <button class="remove-img" onclick="event.stopPropagation(); removeImage()">×</button>
+    `;
+    imageUpload.dataset.src = t.image;
+  } else {
+    removeImage();
+  }
+
+  editPanel.classList.add('open');
+}
+
+document.getElementById('saveBtn').onclick = () => {
+  if (selectedId === null) return;
+  const t = thoughts.find(t => t.id === selectedId);
+  if (!t) return;
+
+  t.title = editTitle.value || 'Untitled';
+  t.desc = editDesc.value;
+  t.level = parseInt(editLevel.value);
+  const activeColor = colorOptions.querySelector('.color-swatch.active');
+  if (activeColor) t.color = activeColor.dataset.color;
+  t.image = imageUpload.dataset.src || null;
+
+  editPanel.classList.remove('open');
+  selectedId = null;
+  saveToStorage();
+};
+
+document.getElementById('cancelBtn').onclick = () => {
+  editPanel.classList.remove('open');
+  selectedId = null;
+};
+
+document.getElementById('deleteBtn').onclick = () => {
+  if (selectedId === null) return;
+  thoughts = thoughts.filter(t => t.id !== selectedId);
+  delete cardPositions[selectedId];
+  delete velocities[selectedId];
+  editPanel.classList.remove('open');
+  selectedId = null;
+  saveToStorage();
+};
+
+// ─── Cog menu ────────────────────────────────────────────
+const cogWrapper = document.getElementById('cogWrapper');
+const cogBtn = document.getElementById('cogBtn');
+
+cogBtn.onclick = (e) => {
+  e.stopPropagation();
+  cogWrapper.classList.toggle('open');
+};
+
+document.addEventListener('click', () => {
+  cogWrapper.classList.remove('open');
+});
+
+cogWrapper.querySelector('.cog-menu').onclick = (e) => {
+  e.stopPropagation();
+};
+
+// ─── Edit mode toggle ────────────────────────────────────
+const editToggle = document.getElementById('editToggle');
+const hint = document.getElementById('hint');
+
+editToggle.onclick = () => {
+  editMode = !editMode;
+  editToggle.classList.toggle('active', editMode);
+  editToggle.textContent = editMode ? 'Edit mode (on)' : 'Edit mode';
+  document.body.classList.toggle('edit-mode', editMode);
+  hint.textContent = editMode ? 'Click any thought to edit it' : 'Drag to orbit · Scroll to zoom';
+  if (!editMode) {
+    editPanel.classList.remove('open');
+    selectedId = null;
+  }
+  cogWrapper.classList.remove('open');
+};
+
+// ─── Add new thought ─────────────────────────────────────
+document.getElementById('addBtn').onclick = () => {
+  const newThought = {
+    id: nextId++,
+    title: 'New thought',
+    desc: '',
+    level: 5,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    image: null
+  };
+  thoughts.push(newThought);
+  const vw = window.innerWidth;
+  cardPositions[newThought.id] = {
+    x: 100 + Math.random() * (vw - 300),
+    y: levelToY(5)
+  };
+  velocities[newThought.id] = { x: 0, y: 0 };
+
+  if (!editMode) {
+    editMode = true;
+    editToggle.classList.add('active');
+    editToggle.textContent = 'Edit mode (on)';
+    document.body.classList.add('edit-mode');
+    hint.textContent = 'Click any thought to edit it';
+  }
+  selectThought(newThought.id);
+  saveToStorage();
+};
+
+// ─── Level indicator ─────────────────────────────────────
+function buildLevelIndicator() {
+  const ind = document.getElementById('levelIndicator');
+  ind.innerHTML = '';
+  for (let i = 10; i >= 1; i--) {
+    const tick = document.createElement('div');
+    tick.className = 'level-tick';
+    tick.dataset.label = i === 10 ? 'Top of mind' : i === 1 ? 'Background' : '';
+    ind.appendChild(tick);
+  }
+}
+
+// ─── Local Storage ───────────────────────────────────────
+function saveToStorage() {
+  try {
+    localStorage.setItem('mindscape_thoughts', JSON.stringify(thoughts));
+    localStorage.setItem('mindscape_nextId', nextId.toString());
+  } catch(e) {}
+}
+
+function loadFromStorage() {
+  try {
+    const data = localStorage.getItem('mindscape_thoughts');
+    const nid = localStorage.getItem('mindscape_nextId');
+    if (data) {
+      thoughts = JSON.parse(data);
+      nextId = nid ? parseInt(nid) : thoughts.reduce((m, t) => Math.max(m, t.id), 0) + 1;
+    }
+  } catch(e) {}
+}
+
+// ─── Mouse orbit for Three.js ────────────────────────────
+let mouseX = 0, mouseY = 0;
+document.addEventListener('mousemove', (e) => {
+  mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+  mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+
+// ─── Animation loop ──────────────────────────────────────
+function animate() {
+  requestAnimationFrame(animate);
+
+  const time = performance.now() * 0.001;
+  particleMat.uniforms.uTime.value = time;
+
+  // Gentle camera follow
+  camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.02;
+  camera.position.y += (-mouseY * 0.3 - camera.position.y) * 0.02;
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+
+  if (!editMode) updatePhysics();
+  renderCards();
+}
+
+// ─── Resize ──────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ─── Drop zone for images ────────────────────────────────
+imageUpload.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  imageUpload.style.borderColor = 'rgba(232,196,255,0.5)';
+});
+
+imageUpload.addEventListener('dragleave', () => {
+  imageUpload.style.borderColor = '';
+});
+
+imageUpload.addEventListener('drop', (e) => {
+  e.preventDefault();
+  imageUpload.style.borderColor = '';
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      imageUpload.innerHTML = `
+        <img src="${ev.target.result}" />
+        <button class="remove-img" onclick="event.stopPropagation(); removeImage()">×</button>
+      `;
+      imageUpload.dataset.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+// ─── Export / Import ─────────────────────────────────────
+document.getElementById('exportBtn').onclick = () => {
+  cogWrapper.classList.remove('open');
+  const data = JSON.stringify({ thoughts, nextId }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mindscape-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+const importFileInput = document.getElementById('import-file-input');
+document.getElementById('importBtn').onclick = () => {
+  cogWrapper.classList.remove('open');
+  importFileInput.click();
+};
+
+importFileInput.onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.thoughts || !Array.isArray(data.thoughts)) {
+        alert('Invalid backup file: missing thoughts array');
+        return;
+      }
+      thoughts = data.thoughts;
+      nextId = data.nextId || thoughts.reduce((m, t) => Math.max(m, t.id), 0) + 1;
+      cardPositions = {};
+      velocities = {};
+      cardContentHash = {};
+      overlay.innerHTML = '';
+      initPositions();
+      saveToStorage();
+    } catch (err) {
+      alert('Failed to parse backup file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  importFileInput.value = '';
+};
+
+// ─── Init ────────────────────────────────────────────────
+loadFromStorage();
+initPositions();
+buildLevelIndicator();
+animate();
+</script>
+</body>
+</html>
